@@ -8,7 +8,9 @@ from .domain import Book, Chapter
 from .text_utils import normalize_text
 
 
-_CHAPTER_TITLE_RE = re.compile(r"^第\s*([0-9一二三四五六七八九十百千]+)\s*章[ 　]*([^\n\r]*)$")
+# 目录解析规则：匹配以“第”开头，中间是数字或中文数字，以“章”或“节”结尾的行
+# 支持：第1章、第一章、第 1 章、第十二节 等
+_CHAPTER_TITLE_RE = re.compile(r"^\s*第\s*([0-9一二三四五六七八九十百千]+)\s*[章节][ 　]*([^\n\r]*)$")
 
 
 def _parse_title_author(lines: List[str]) -> Tuple[str, str, int]:

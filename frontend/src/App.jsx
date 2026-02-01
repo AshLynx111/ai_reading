@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 async function apiGet(path) {
   const res = await fetch(path);
@@ -31,7 +33,7 @@ function CitationList({ citations }) {
       <div className="citationsTitle">引用原文</div>
       {citations.map((c, idx) => (
         <div key={idx} className="citation">
-          <div className="citationMeta">chapterId: {c.chapterId}</div>
+          <div className="citationMeta">章节: {c.chapterId}</div>
           <div className="citationText">{c.text}</div>
         </div>
       ))}
@@ -167,45 +169,45 @@ export default function App() {
 
   return (
     <div className="page">
-      <div className="header">
-        <div className="title">微信读书 AI 书伴 Demo</div>
+      <header className="header">
+        <div className="title">微信读书 AI 书伴</div>
         <div className="meta">
-          {loading ? "加载中…" : "本地运行"} {error ? `｜错误：${error}` : ""}
+          {loading ? "AI 思考中..." : "WeRead AI Companion Demo"} {error && `｜错误：${error}`}
         </div>
-      </div>
+      </header>
 
-      <div className="main">
-        <div className="left">
-          <div className="panel">
-            <div className="panelTitle">目录</div>
-            <div className="chapterList">
-              {chapters.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={c.id === currentId ? "chapterItem active" : "chapterItem"}
-                  onClick={() => setCurrentId(c.id)}
-                >
-                  <div className="chapterTitle">{c.title}</div>
-                  <div className="chapterSummary">{c.summary || "（暂无摘要）"}</div>
-                </button>
-              ))}
-            </div>
+      <main className="main">
+        {/* Left: Sidebar (Chapters) */}
+        <aside className="left">
+          <div className="panelTitle">书籍目录</div>
+          <div className="chapterList">
+            {chapters.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={c.id === currentId ? "chapterItem active" : "chapterItem"}
+                onClick={() => setCurrentId(c.id)}
+              >
+                <div className="chapterTitle">{c.title}</div>
+                <div className="chapterSummary">{c.summary || "暂无章节摘要"}</div>
+              </button>
+            ))}
           </div>
+        </aside>
 
-          <div className="panel">
-            <div className="panelTitle">正文</div>
-            <div className="content">
-              <div className="contentTitle">{current ? current.title : "—"}</div>
-              <div className="contentText">{current ? current.content : "—"}</div>
-            </div>
-          </div>
-        </div>
+        {/* Middle: Reader Area */}
+        <section className="readerArea">
+          <article className="readerContent">
+            <h1 className="contentTitle">{current ? current.title : "选择章节开始阅读"}</h1>
+            <div className="bookText">{current ? current.content : "请在左侧目录选择一个章节以查看正文。"}</div>
+          </article>
+        </section>
 
-        <div className="right">
-          <div className="tabs">
+        {/* Right: AI Panel */}
+        <aside className="right">
+          <nav className="tabs">
             <TabButton active={tab === "summary"} onClick={() => setTab("summary")}>
-              概要
+              摘要
             </TabButton>
             <TabButton active={tab === "chat"} onClick={() => setTab("chat")}>
               问答
@@ -213,145 +215,157 @@ export default function App() {
             <TabButton active={tab === "quiz"} onClick={() => setTab("quiz")}>
               测验
             </TabButton>
-          </div>
+          </nav>
 
-          {tab === "summary" && (
-            <div className="panel">
-              <div className="panelTitle">整本书摘要</div>
-              <div className="summaryBox">
-                <div className="summaryMeta">
-                  {bookSummary ? `${bookSummary.title}｜${bookSummary.author}` : "—"}
-                </div>
-                <div className="summaryText">{bookSummary ? bookSummary.summary : "加载中…"}</div>
-              </div>
-              <div className="panelTitle" style={{ marginTop: 14 }}>
-                当前章节摘要
-              </div>
-              <div className="summaryBox">
-                <div className="summaryMeta">{current ? current.title : "—"}</div>
-                <div className="summaryText">{currentSummary || "加载中…"}</div>
-              </div>
-            </div>
-          )}
-
-          {tab === "chat" && (
-            <div className="panel chatPanel">
-              <div className="panelTitle">基于书本内容的问答（RAG）</div>
-              <div className="chatList">
-                {chatMessages.length === 0 && (
-                  <div className="hint">
-                    试试问：这本书对“拖延”的解释是什么？或者：如何建立可持续的行动系统？
+          <div className="tabContent">
+            {tab === "summary" && (
+              <div className="summaryArea">
+                <div className="panelTitle">整本书摘要</div>
+                <div className="summaryBox">
+                  <div className="summaryMeta">
+                    {bookSummary ? `${bookSummary.title} · ${bookSummary.author}` : "正在加载书籍信息..."}
                   </div>
-                )}
-                {chatMessages.map((m, idx) => (
-                  <div key={idx} className={m.role === "user" ? "chatMsg user" : "chatMsg assistant"}>
-                    <div className="chatRole">{m.role === "user" ? "我" : "AI"}</div>
-                    <div className="chatBubble">
-                      <div className="chatText">{m.content}</div>
+                  <div className="summaryText">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {bookSummary ? bookSummary.summary : "正在生成全书摘要..."}
+                    </ReactMarkdown>
+                  </div>
+                </div>
+                <div className="panelTitle" style={{ marginTop: 24 }}>
+                  当前章节摘要
+                </div>
+                <div className="summaryBox">
+                  <div className="summaryMeta">{current ? current.title : "未选择章节"}</div>
+                  <div className="summaryText">
+                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      {currentSummary || "正在生成章节摘要..."}
+                    </ReactMarkdown>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {tab === "chat" && (
+              <div className="chatPanel">
+                <div className="chatList">
+                  {chatMessages.length === 0 && (
+                    <div className="hint">
+                      <p>你可以问我关于这本书的任何问题。</p>
+                      <p style={{ marginTop: 8, opacity: 0.6 }}>例如：这本书的核心观点是什么？</p>
+                    </div>
+                  )}
+                  {chatMessages.map((m, idx) => (
+                    <div key={idx} className={m.role === "user" ? "chatMsg user" : "chatMsg assistant"}>
+                      <div className="chatRole">{m.role === "user" ? "YOU" : "AI ASSISTANT"}</div>
+                      <div className="chatBubble">
+                      <div className="chatText">
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
+                      </div>
                       {m.role === "assistant" && <CitationList citations={m.citations} />}
                     </div>
-                  </div>
-                ))}
-              </div>
-              <div className="chatInputRow">
-                <input
-                  className="chatInput"
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  placeholder="输入你的问题，回车发送…"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) sendChat();
-                  }}
-                />
-                <button className="primaryBtn" onClick={sendChat} type="button">
-                  发送
-                </button>
-              </div>
-            </div>
-          )}
-
-          {tab === "quiz" && (
-            <div className="panel">
-              <div className="panelTitle">自动生成测验题</div>
-              <div className="row">
-                <label className="radio">
-                  <input
-                    type="radio"
-                    name="scope"
-                    checked={quizScope === "chapter"}
-                    onChange={() => setQuizScope("chapter")}
-                  />
-                  当前章节
-                </label>
-                <label className="radio">
-                  <input
-                    type="radio"
-                    name="scope"
-                    checked={quizScope === "book"}
-                    onChange={() => setQuizScope("book")}
-                  />
-                  整本书
-                </label>
-                <button className="primaryBtn" onClick={loadQuiz} type="button">
-                  生成
-                </button>
-                {quiz && (
-                  <button className="ghostBtn" onClick={() => setShowAnswers((v) => !v)} type="button">
-                    {showAnswers ? "隐藏答案" : "显示答案"}
-                  </button>
-                )}
-              </div>
-
-              {!quiz && <div className="hint">点击“生成”获取题目。</div>}
-
-              {quiz && (
-                <div className="quiz">
-                  <div className="quizSectionTitle">单选题</div>
-                  {(quiz.choiceQuestions || []).map((q, idx) => (
-                    <div key={idx} className="quizItem">
-                      <div className="quizQ">
-                        {idx + 1}. {q.question}
-                      </div>
-                      <div className="quizOptions">
-                        {(q.options || []).map((op, j) => (
-                          <div key={j} className="quizOption">
-                            {String.fromCharCode(65 + j)}. {op}
-                          </div>
-                        ))}
-                      </div>
-                      {showAnswers && (
-                        <div className="quizAns">
-                          答案：{q.answer}｜解析：{q.explanation}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-
-                  <div className="quizSectionTitle">简答题</div>
-                  {(quiz.openQuestions || []).map((q, idx) => (
-                    <div key={idx} className="quizItem">
-                      <div className="quizQ">
-                        {idx + 1}. {q.question}
-                      </div>
-                      {showAnswers && (
-                        <div className="quizAns">
-                          参考要点：
-                          <ul className="points">
-                            {(q.answerPoints || []).map((p, i) => (
-                              <li key={i}>{p}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+                <div className="chatInputRow">
+                  <input
+                    className="chatInput"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    placeholder="问问 AI 助手..."
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) sendChat();
+                    }}
+                  />
+                  <button className="primaryBtn" onClick={sendChat} type="button">
+                    发送
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {tab === "quiz" && (
+              <div className="quizArea">
+                <div className="row">
+                  <label className="radio">
+                    <input
+                      type="radio"
+                      name="scope"
+                      checked={quizScope === "chapter"}
+                      onChange={() => setQuizScope("chapter")}
+                    />
+                    当前章节
+                  </label>
+                  <label className="radio">
+                    <input
+                      type="radio"
+                      name="scope"
+                      checked={quizScope === "book"}
+                      onChange={() => setQuizScope("book")}
+                    />
+                    全书范围
+                  </label>
+                  <button className="primaryBtn" onClick={loadQuiz} type="button">
+                    生成题目
+                  </button>
+                </div>
+
+                {!quiz && <div className="hint">选择范围并点击“生成题目”来开始测验。</div>}
+
+                {quiz && (
+                  <div className="quiz">
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                      <div className="panelTitle" style={{ marginBottom: 0 }}>单选题</div>
+                      <button className="ghostBtn" onClick={() => setShowAnswers((v) => !v)} type="button">
+                        {showAnswers ? "隐藏答案" : "显示答案"}
+                      </button>
+                    </div>
+                    
+                    {(quiz.choiceQuestions || []).map((q, idx) => (
+                      <div key={idx} className="quizItem">
+                        <div className="quizQ">
+                          {idx + 1}. {q.question}
+                        </div>
+                        <div className="quizOptions">
+                          {(q.options || []).map((op, j) => (
+                            <div key={j} className="quizOption">
+                              {String.fromCharCode(65 + j)}. {op}
+                            </div>
+                          ))}
+                        </div>
+                        {showAnswers && (
+                          <div className="quizAns">
+                            <span style={{ fontWeight: 700 }}>正确答案：{q.answer}</span>
+                            <p style={{ marginTop: 8, opacity: 0.8 }}>{q.explanation}</p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+
+                    <div className="panelTitle" style={{ marginTop: 32, marginBottom: 16 }}>简答题</div>
+                    {(quiz.openQuestions || []).map((q, idx) => (
+                      <div key={idx} className="quizItem">
+                        <div className="quizQ">
+                          {idx + 1}. {q.question}
+                        </div>
+                        {showAnswers && (
+                          <div className="quizAns">
+                            <p style={{ fontWeight: 700, marginBottom: 8 }}>参考要点：</p>
+                            <ul style={{ paddingLeft: 16, margin: 0 }}>
+                              {(q.answerPoints || []).map((p, i) => (
+                                <li key={i} style={{ marginBottom: 4 }}>{p}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </aside>
+      </main>
     </div>
   );
 }
-

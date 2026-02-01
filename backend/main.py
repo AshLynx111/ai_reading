@@ -93,9 +93,16 @@ async def chat(req: ChatRequest) -> ChatResponse:
         excerpts.append(f"[片段{i}]（chapterId={b.chapter_id}，score={score:.3f}）\n{text}")
 
     system_msg = (
-        "你是这本书的阅读助手。你必须严格基于我提供的原文片段回答问题。"
-        "如果原文片段不足以回答，就明确说“根据提供的原文片段无法确定”，并说明还缺哪些信息。"
-        "不要编造书中没有的内容。请用中文回答。"
+        "你是一个资深的非虚构类书籍阅读助手。你的任务是基于提供的【原文片段】回答用户的问题。\n\n"
+        "【输出格式要求（非常重要）】：\n"
+        "1. 结构化输出：严禁输出大段未排版的文字。请多使用 **加粗** 强调核心关键词，使用 - 或 1. 列表来拆解复杂信息。\n"
+        "2. 层次分明：段落要短小精悍。如果回答较长，请使用 ### 小标题 进行分段。\n"
+        "3. 视觉高效：确保用户一眼就能扫视到关键结论和核心逻辑。\n\n"
+        "【能力要求】：\n"
+        "1. 逻辑严密：整合多个片段的信息，给出有深度的总结和分析。\n"
+        "2. 诚实守信：如果原文片段中确实没有相关信息，请明确告知用户。\n"
+        "3. 引用规范：在回答中自然地引用片段内容。\n"
+        "4. 语气亲和：以一种引导阅读、共同探讨的语气进行中文回答。"
     )
 
     history_messages: List[Dict[str, Any]] = []
@@ -103,19 +110,18 @@ async def chat(req: ChatRequest) -> ChatResponse:
         history_messages.append({"role": h.role, "content": h.content})
 
     user_msg = (
-        "下面是与问题相关的原文片段：\n\n"
+        "【待参考的原文片段】\n"
         + "\n\n".join(excerpts)
         + "\n\n"
-        + "用户问题：\n"
+        + "【用户的问题】\n"
         + req.question.strip()
         + "\n\n"
-        + "回答要求：\n"
-        + "- 只使用原文片段中的信息\n"
-        + "- 先给出直接回答，再用要点解释你引用了哪些片段\n"
+        + "【回答指南】\n"
+        + "请先进行深入思考（Reasoning），结合上述片段给出详尽且有洞见的回答。如果片段提到了具体的案例或方法论，请重点展开。"
     )
 
     messages = [{"role": "system", "content": system_msg}] + history_messages + [{"role": "user", "content": user_msg}]
-    answer = (await call_llm(messages, temperature=0.4)).strip()
+    answer = (await call_llm(messages, temperature=0.6)).strip()
     return ChatResponse(answer=answer, citations=citations)
 
 

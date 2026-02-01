@@ -88,7 +88,10 @@ class AppState:
             f"【章节标题】{chapter_title}\n"
             f"【章节内容】\n{content}"
         )
-        return (await call_llm([{"role": "user", "content": prompt}], temperature=0.3)).strip()
+        text = (await call_llm([{"role": "user", "content": prompt}], temperature=0.3)).strip()
+        if text.startswith("【调用失败") or not text:
+            return simple_summary(content, target_chars=120)
+        return text
 
     async def _generate_book_summary(self) -> str:
         full_text = _book_full_text(self.chapters)
@@ -104,7 +107,10 @@ class AppState:
             f"【作者】{self.book_author}\n"
             f"【正文】\n{full_text}"
         )
-        return (await call_llm([{"role": "user", "content": prompt}], temperature=0.3)).strip()
+        text = (await call_llm([{"role": "user", "content": prompt}], temperature=0.3)).strip()
+        if text.startswith("【调用失败") or not text:
+            return simple_summary(full_text, target_chars=420)
+        return text
 
     async def generate_quiz(self, scope: str, chapter_id: Optional[int]) -> Dict[str, Any]:
         if not llm_is_configured():
@@ -132,7 +138,9 @@ class AppState:
             f"【文本】\n{source_text}"
         )
 
-        raw = await call_llm([{"role": "user", "content": prompt}], temperature=0.4)
+        raw = (await call_llm([{"role": "user", "content": prompt}], temperature=0.4)).strip()
+        if raw.startswith("【调用失败") or not raw:
+            return simulated_quiz(scope_label)
         obj = _extract_json_object(raw)
         if not isinstance(obj, dict) or "choiceQuestions" not in obj or "openQuestions" not in obj:
             return simulated_quiz(scope_label)
